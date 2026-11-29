@@ -62,16 +62,19 @@ func (t *travel) values(got, want reflect.Value, path []segment) {
 		}
 
 	case reflect.Slice, reflect.Array:
-		n := got.Len()
-		if n != want.Len() {
-			t.differf(path, "Got %d elements, want %d", n, want.Len())
-			return
-		}
-
 		path = append(path, segment{format: "[%d]"})
+
+		n := min(got.Len(), want.Len())
 		for i := 0; i < n; i++ {
 			path[len(path)-1].arg = i
 			t.values(got.Index(i), want.Index(i), path)
+		}
+		path = path[:len(path)-1]
+
+		if got.Len() != want.Len() {
+			t.differf(path, "Got %d elements, want %d",
+				got.Len(), want.Len())
+			return
 		}
 
 	case reflect.Ptr:
