@@ -2,67 +2,65 @@
 package verify
 
 import (
-	"bytes"
 	"fmt"
 	"strings"
 )
 
-// travel is the verification state
+// Travel constains verification state.
 type travel struct {
-	diffs []differ
+	differs []differ
 }
 
-// differ is a verification failure.
+// Differ represents a verification failure.
 type differ struct {
-	// path is the expression to the content.
-	path string
-	// msg has a reason.
-	msg string
+	path string // location of mismatch
+	msg  string // reason
 }
 
-// segment is a differ.path component used for lazy formatting.
+// Segment is a differ.path component (for lazy formatting).
 type segment struct {
 	format string
-	x      interface{}
+	arg    interface{}
 }
 
-func (t *travel) differ(path []*segment, msg string, args ...interface{}) {
-	var buf bytes.Buffer
-	for _, s := range path {
-		buf.WriteString(fmt.Sprintf(s.format, s.x))
+func (t *travel) differf(path []segment, format string, args ...interface{}) {
+	var b strings.Builder
+	for _, seg := range path {
+		fmt.Fprintf(&b, seg.format, seg.arg)
 	}
 
-	t.diffs = append(t.diffs, differ{
-		msg:  fmt.Sprintf(msg, args...),
-		path: buf.String(),
+	t.differs = append(t.differs, differ{
+		path: b.String(),
+		msg:  fmt.Sprintf(format, args...),
 	})
 }
 
 func (t *travel) report(name string) string {
-	if len(t.diffs) == 0 {
+	if len(t.differs) == 0 {
 		return ""
 	}
 
-	var buf bytes.Buffer
+	var b strings.Builder
+	b.WriteString("verification for ")
+	b.WriteString(name)
+	b.WriteByte(':')
 
-	buf.WriteString("verification for ")
-	buf.WriteString(name)
-	buf.WriteByte(':')
+	for _, d := range t.differs {
+		b.WriteByte('\n')
 
-	for _, d := range t.diffs {
-		buf.WriteByte('\n')
 		if d.path != "" {
-			buf.WriteString(d.path)
-			buf.WriteString(": ")
+			b.WriteString(d.path)
+			b.WriteString(": ")
 		}
+
 		lines := strings.Split(d.msg, "\n")
-		buf.WriteString(lines[0])
-		for _, l := range lines[1:] {
-			buf.WriteByte('\n')
-			buf.WriteString(strings.Repeat(" ", len(d.path)+2))
-			buf.WriteString(l)
+		b.WriteString(lines[0])
+		for _, s := range lines[1:] {
+			b.WriteByte('\n')
+			b.WriteString(strings.Repeat(" ", len(d.path)+2))
+			b.WriteString(s)
 		}
 	}
 
-	return buf.String()
+	return b.String()
 }
