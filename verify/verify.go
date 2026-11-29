@@ -28,11 +28,18 @@ func (t *travel) differf(path []segment, format string, args ...interface{}) {
 	for _, seg := range path {
 		fmt.Fprintf(&b, seg.format, seg.arg)
 	}
+	d := differ{path: b.String()}
 
-	t.differs = append(t.differs, differ{
-		path: b.String(),
-		msg:  fmt.Sprintf(format, args...),
-	})
+	if len(t.differs) > 99 {
+		if len(t.differs) > 100 {
+			return // output truncated
+		}
+		d.msg = "…"
+	} else {
+		d.msg = fmt.Sprintf(format, args...)
+	}
+
+	t.differs = append(t.differs, d)
 }
 
 func (t *travel) report(name string) string {
