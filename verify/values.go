@@ -8,9 +8,10 @@ import (
 )
 
 // Values verifies that got contains exactly the content defined by want.
-// Note that NaN always results in a mismatch.
-func Values(tb testing.TB, name string, got, want interface{}) (ok bool) {
-	t := travel{}
+// Note that NaN always results in a mismatch. Any path excludes are omitted
+// for comporison.
+func Values(tb testing.TB, name string, got, want interface{}, pathExcludes ...string) (ok bool) {
+	t := travel{pathExcludes: pathExcludes}
 	t.values(reflect.ValueOf(got), reflect.ValueOf(want), nil)
 
 	fail := t.report(name)

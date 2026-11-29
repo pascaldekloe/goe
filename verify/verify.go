@@ -8,7 +8,21 @@ import (
 
 // Travel constains verification state.
 type travel struct {
-	differs []differ
+	differs      []differ
+	pathExcludes []string
+}
+
+func (t *travel) pathExcluded(s string) bool {
+	for _, ex := range t.pathExcludes {
+		if !strings.HasPrefix(s, ex) {
+			continue
+		}
+		if len(ex) < len(s) && s[len(ex)] != '/' && s[len(ex)] != '[' {
+			continue
+		}
+		return true
+	}
+	return false
 }
 
 // Differ represents a verification failure.
@@ -29,6 +43,10 @@ func (t *travel) differf(path []segment, format string, args ...interface{}) {
 		fmt.Fprintf(&b, seg.format, seg.arg)
 	}
 	d := differ{path: b.String()}
+
+	if t.pathExcluded(d.path) {
+		return
+	}
 
 	if len(t.differs) > 99 {
 		if len(t.differs) > 100 {
